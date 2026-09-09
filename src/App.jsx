@@ -69,28 +69,27 @@ function TiltCard({ children, className = '' }) {
    DraggableSidebar — interactive pill nav with
    PointerEvents drag-to-scroll + scroll spy sync
 ───────────────────────────────────────────── */
+/* ─────────────────────────────────────────────
+   DraggableSidebar — interactive pill nav with
+   PointerEvents drag-to-scroll + scroll spy sync
+───────────────────────────────────────────── */
 function DraggableSidebar({ menuItems, activeSection, scrollToSection }) {
-  /* refs */
   const trackRef = useRef(null);  // the nav container that wraps all icon slots
-  const pillRef = useRef(null);  // the floating active indicator pill
-  const dragState = useRef(null);  // { startY, pillStartY } while dragging
+  const pillRef = useRef(null);   // the floating active indicator pill
+  const dragState = useRef(null); // { startY, pillStartY, hasMoved, clickedItemId } while dragging
   const isMounted = useRef(true);
 
-  /* ─── layout constants ──────────────────────────
-     ITEM_H = h-11 (44px) + gap-2 (8px) = 52px per slot */
   const ITEM_H = 52;
   const numItems = menuItems.length;
 
-  /** index → pill translateY inside the track */
   const indexToY = useCallback(
     (idx) => Math.max(0, idx) * ITEM_H,
     [ITEM_H]
   );
 
-  /** clamp helper */
   const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-  /* ─── Sync pill → active section (non-drag) ──── */
+  /* Sync pill position with activeSection when not dragging */
   useEffect(() => {
     const pill = pillRef.current;
     if (!pill || dragState.current) return;
@@ -100,7 +99,7 @@ function DraggableSidebar({ menuItems, activeSection, scrollToSection }) {
     pill.style.transform = `translateY(${indexToY(idx)}px)`;
   }, [activeSection, menuItems, indexToY]);
 
-  /* ─── Scroll → pill (bi-directional) ─────────── */
+  /* Scroll spy position sync */
   useEffect(() => {
     isMounted.current = true;
     const pill = pillRef.current;
@@ -120,22 +119,28 @@ function DraggableSidebar({ menuItems, activeSection, scrollToSection }) {
     };
   }, [activeSection, menuItems, indexToY]);
 
-  /* ─── PointerEvents drag → scroll ────────────── */
-  const handlePillPointerDown = useCallback(
-    (e) => {
-      e.preventDefault();
-      e.currentTarget.setPointerCapture(e.pointerId);
+  /* Unified PointerDown handler for track, pill, and icon buttons */
+  const handlePointerDown = useCallback(
+    (e, clickedItemId = null) => {
+      if (e.button && e.button !== 0) return;
 
+      const track = trackRef.current;
       const pill = pillRef.current;
-      if (!pill) return;
+      if (!track || !pill) return;
 
-      /* Read current translateY from computed style */
+      const trackRect = track.getBoundingClientRect();
+      const clickYInTrack = e.clientY - trackRect.top;
+
       const matrix = new DOMMatrix(getComputedStyle(pill).transform);
-      const pillStartY = matrix.m42;  // current Y translation in px
+      const pillStartY = matrix.m42;
 
-      dragState.current = { startY: e.clientY, pillStartY };
+      dragState.current = {
+        startY: e.clientY,
+        pillStartY,
+        hasMoved: false,
+        clickedItemId,
+      };
 
-      /* Switch page scroll to 'auto' for zero-latency feedback */
       document.documentElement.style.scrollBehavior = 'auto';
       pill.style.transition = 'none';
       pill.style.cursor = 'grabbing';
@@ -143,79 +148,99 @@ function DraggableSidebar({ menuItems, activeSection, scrollToSection }) {
       const maxPillY = (numItems - 1) * ITEM_H;
       const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
 
+      // Jump pill directly to click position if clicked on empty track space
+      if (!clickedItemId && Math.abs(clickYInTrack - (pillStartY + 22)) > 22) {
+        const targetPillY = clamp(clickYInTrack - 22, 0, maxPillY);
+        pill.style.transform = `translateY(${targetPillY}px)`;
+        dragState.current.pillStartY = targetPillY;
+        const ratio = maxPillY > 0 ? targetPillY / maxPillY : 0;
+        window.scrollTo(0, ratio * maxScroll);
+      }
+
       const onPointerMove = (ev) => {
         if (!dragState.current || !pill || !isMounted.current) return;
         const deltaY = ev.clientY - dragState.current.startY;
-        const newPillY = clamp(dragState.current.pillStartY + deltaY, 0, maxPillY);
+        if (Math.abs(deltaY) > 4) {
+          dragState.current.hasMoved = true;
+        }
 
-        /* GPU-accelerated: only transform, no top/margin */
+        const newPillY = clamp(dragState.current.pillStartY + deltaY, 0, maxPillY);
         pill.style.transform = `translateY(${newPillY}px)`;
 
-        /* Proportional page scroll */
         const ratio = maxPillY > 0 ? newPillY / maxPillY : 0;
-        const targetScroll = ratio * maxScroll;
-        window.scrollTo(0, targetScroll);
+        window.scrollTo(0, ratio * maxScroll);
       };
 
       const onPointerUp = () => {
+        const state = dragState.current;
         dragState.current = null;
         document.documentElement.style.scrollBehavior = '';
+
         if (pill) {
           pill.style.cursor = 'grab';
           pill.style.transition = 'transform 0.35s cubic-bezier(0.4,0,0.2,1)';
         }
+
+        if (state && !state.hasMoved && state.clickedItemId) {
+          scrollToSection(state.clickedItemId);
+        }
+
         window.removeEventListener('pointermove', onPointerMove);
         window.removeEventListener('pointerup', onPointerUp);
       };
 
-      /* Attach globally so drag never breaks outside sidebar bounds */
       window.addEventListener('pointermove', onPointerMove);
       window.addEventListener('pointerup', onPointerUp);
     },
-    [numItems, ITEM_H]
+    [numItems, ITEM_H, scrollToSection]
   );
 
-  /* ─── Initial pill position ───────────────────── */
   const initialIdx = menuItems.findIndex((m) => m.id === activeSection);
   const initialY = indexToY(initialIdx >= 0 ? initialIdx : 0);
 
   return (
     <aside
       id="sidebar-nav"
-      className="fixed left-6 top-1/2 -translate-y-1/2 hidden sm:flex flex-col items-center gap-3 py-6 px-3 z-50"
+      className="fixed left-6 top-1/2 -translate-y-1/2 hidden sm:flex flex-col items-center gap-3 py-6 px-3 z-50 select-none cursor-grab active:cursor-grabbing"
       style={{
         background: 'rgba(255,255,255,0.04)',
         backdropFilter: 'blur(20px)',
         WebkitBackdropFilter: 'blur(20px)',
         border: '1px solid rgba(255,255,255,0.09)',
         borderRadius: '9999px',
+        boxShadow: '0 20px 50px rgba(0,0,0,0.4)',
       }}
+      title="Click and drag up or down to navigate pages"
     >
       {/* Logo dot */}
       <div className="w-9 h-9 rounded-full bg-primary/15 flex items-center justify-center text-primary mb-1">
         <span className="material-symbols-outlined text-lg">bolt</span>
       </div>
 
-      {/* Nav track — relative container so the pill is absolutely placed */}
+      {/* Nav track */}
       <div
         ref={trackRef}
-        className="relative flex flex-col gap-2"
+        onPointerDown={(e) => handlePointerDown(e, null)}
+        className="relative flex flex-col gap-2 cursor-grab active:cursor-grabbing"
         style={{ touchAction: 'none' }}
       >
-        {/* ── Floating draggable active pill ── */}
+        {/* Floating draggable active pill */}
         <div
           ref={pillRef}
-          onPointerDown={handlePillPointerDown}
+          onPointerDown={(e) => {
+            e.stopPropagation();
+            handlePointerDown(e, null);
+          }}
           aria-hidden="true"
           style={{
             position: 'absolute',
             top: 0,
             left: 0,
-            width: 44,        /* w-11 */
-            height: 44,        /* h-11 */
+            width: 44,
+            height: 44,
             borderRadius: '9999px',
             background: '#00d2ff',
-            boxShadow: '0 0 20px rgba(0,210,255,0.55)',
+            boxShadow: '0 0 22px rgba(0,210,255,0.65)',
             transform: `translateY(${initialY}px)`,
             transition: 'transform 0.35s cubic-bezier(0.4,0,0.2,1)',
             willChange: 'transform',
@@ -225,15 +250,18 @@ function DraggableSidebar({ menuItems, activeSection, scrollToSection }) {
           }}
         />
 
-        {/* Nav icon buttons — layered above the pill */}
+        {/* Nav icon buttons */}
         {menuItems.map((item) => (
           <button
             key={item.id}
             id={`nav-${item.id}`}
-            onClick={() => scrollToSection(item.id)}
-            title={item.label}
+            onPointerDown={(e) => {
+              e.stopPropagation();
+              handlePointerDown(e, item.id);
+            }}
+            title={`Drag or click to visit ${item.label}`}
             aria-label={`Navigate to ${item.label}`}
-            className="group relative flex items-center justify-center w-11 h-11 rounded-full cursor-pointer transition-all duration-300"
+            className="group relative flex items-center justify-center w-11 h-11 rounded-full transition-all duration-300 select-none cursor-grab active:cursor-grabbing"
             style={{
               position: 'relative',
               zIndex: 1,
@@ -242,7 +270,7 @@ function DraggableSidebar({ menuItems, activeSection, scrollToSection }) {
             }}
           >
             <span
-              className="material-symbols-outlined text-[22px] transition-all duration-200 group-hover:scale-110"
+              className="material-symbols-outlined text-[22px] transition-all duration-200 group-hover:scale-110 pointer-events-none"
               style={activeSection === item.id ? { fontVariationSettings: "'FILL' 1" } : {}}
             >
               {item.icon}
@@ -255,6 +283,91 @@ function DraggableSidebar({ menuItems, activeSection, scrollToSection }) {
         ))}
       </div>
     </aside>
+  );
+}
+
+/* ─────────────────────────────────────────────
+   DraggableMobileMenu — swipe/drag downward sheet
+───────────────────────────────────────────── */
+function DraggableMobileMenu({ menuItems, activeSection, scrollToSection, onClose }) {
+  const [dragY, setDragY] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const startYRef = useRef(0);
+
+  const handlePointerDown = (e) => {
+    startYRef.current = e.clientY;
+    setIsDragging(true);
+  };
+
+  useEffect(() => {
+    const handlePointerMove = (e) => {
+      if (!isDragging) return;
+      const deltaY = e.clientY - startYRef.current;
+      setDragY(Math.max(-30, deltaY));
+    };
+
+    const handlePointerUp = () => {
+      if (!isDragging) return;
+      setIsDragging(false);
+      if (dragY > 100 || dragY < -80) {
+        onClose();
+      } else {
+        setDragY(0);
+      }
+    };
+
+    if (isDragging) {
+      window.addEventListener('pointermove', handlePointerMove);
+      window.addEventListener('pointerup', handlePointerUp);
+    }
+    return () => {
+      window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerup', handlePointerUp);
+    };
+  }, [isDragging, dragY, onClose]);
+
+  return (
+    <div
+      className="fixed inset-0 bg-background/90 backdrop-blur-xl z-50 flex flex-col items-center justify-end sm:hidden p-4 select-none"
+      onClick={onClose}
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        onPointerDown={handlePointerDown}
+        style={{
+          transform: `translateY(${dragY}px)`,
+          transition: isDragging ? 'none' : 'transform 0.35s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.35s ease',
+          opacity: isDragging ? Math.max(0.3, 1 - dragY / 300) : 1,
+        }}
+        className={`w-full max-w-md bg-surface-container/95 border border-white/10 rounded-3xl p-6 shadow-2xl flex flex-col items-center relative ${
+          isDragging ? 'cursor-grabbing' : 'cursor-grab'
+        }`}
+      >
+        {/* Top Handle indicator */}
+        <div className="w-full flex flex-col items-center pb-4 cursor-grab">
+          <div className="w-14 h-1.5 bg-primary/40 rounded-full mb-2" />
+          <span className="font-label-caps text-[9px] text-on-surface-variant tracking-widest uppercase">
+            ↕ Drag down to dismiss
+          </span>
+        </div>
+
+        <nav className="flex flex-col items-center gap-5 w-full py-4">
+          {menuItems.map((item) => (
+            <button
+              key={item.id}
+              onClick={() => scrollToSection(item.id)}
+              className={`font-label-caps tracking-widest text-lg py-1 transition-all ${
+                activeSection === item.id
+                  ? 'text-primary neon-text-glow font-bold scale-105'
+                  : 'text-on-surface-variant hover:text-on-surface'
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </nav>
+      </div>
+    </div>
   );
 }
 
@@ -478,27 +591,12 @@ function App() {
 
       {/* ── Mobile menu overlay ── */}
       {mobileMenuOpen && (
-        <div className="fixed inset-0 bg-background/95 backdrop-blur-lg z-50 flex flex-col items-center justify-center gap-8 sm:hidden">
-          <button
-            onClick={() => setMobileMenuOpen(false)}
-            aria-label="Close navigation menu"
-            className="absolute top-8 right-8 text-primary p-2 glass-card rounded-full"
-          >
-            <span className="material-symbols-outlined">close</span>
-          </button>
-          <nav className="flex flex-col items-center gap-6">
-            {menuItems.map((item) => (
-              <button
-                key={item.id}
-                onClick={() => scrollToSection(item.id)}
-                className={`font-label-caps tracking-widest text-lg ${activeSection === item.id ? 'text-primary neon-text-glow font-bold' : 'text-on-surface-variant'
-                  }`}
-              >
-                {item.label}
-              </button>
-            ))}
-          </nav>
-        </div>
+        <DraggableMobileMenu
+          menuItems={menuItems}
+          activeSection={activeSection}
+          scrollToSection={scrollToSection}
+          onClose={() => setMobileMenuOpen(false)}
+        />
       )}
 
       {/* ══════════════════════════════════════════
