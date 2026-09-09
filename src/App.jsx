@@ -2,6 +2,8 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { supabase, isSupabaseConfigured } from './supabaseClient';
 import { defaultPortfolioData } from './portfolioData';
 import { ToolkitSection } from './components/ToolkitSection';
+import { InteractiveCharacterVideo } from './components/InteractiveCharacterVideo';
+
 
 
 /* ─────────────────────────────────────────────
@@ -588,6 +590,10 @@ function App() {
         activeSection={activeSection}
         scrollToSection={scrollToSection}
       />
+
+      {/* ── 3D Cursor-Tracking Video Explorer Character ── */}
+      <InteractiveCharacterVideo />
+
 
       {/* ── Mobile menu overlay ── */}
       {mobileMenuOpen && (
