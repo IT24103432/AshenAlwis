@@ -2,6 +2,8 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { supabase, isSupabaseConfigured } from './supabaseClient';
 import { defaultPortfolioData } from './portfolioData';
 import { ToolkitSection } from './components/ToolkitSection';
+import { Character3D } from './components/Character3D';
+
 
 
 /* ─────────────────────────────────────────────
@@ -339,9 +341,8 @@ function DraggableMobileMenu({ menuItems, activeSection, scrollToSection, onClos
           transition: isDragging ? 'none' : 'transform 0.35s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.35s ease',
           opacity: isDragging ? Math.max(0.3, 1 - dragY / 300) : 1,
         }}
-        className={`w-full max-w-md bg-surface-container/95 border border-white/10 rounded-3xl p-6 shadow-2xl flex flex-col items-center relative ${
-          isDragging ? 'cursor-grabbing' : 'cursor-grab'
-        }`}
+        className={`w-full max-w-md bg-surface-container/95 border border-white/10 rounded-3xl p-6 shadow-2xl flex flex-col items-center relative ${isDragging ? 'cursor-grabbing' : 'cursor-grab'
+          }`}
       >
         {/* Top Handle indicator */}
         <div className="w-full flex flex-col items-center pb-4 cursor-grab">
@@ -356,11 +357,10 @@ function DraggableMobileMenu({ menuItems, activeSection, scrollToSection, onClos
             <button
               key={item.id}
               onClick={() => scrollToSection(item.id)}
-              className={`font-label-caps tracking-widest text-lg py-1 transition-all ${
-                activeSection === item.id
+              className={`font-label-caps tracking-widest text-lg py-1 transition-all ${activeSection === item.id
                   ? 'text-primary neon-text-glow font-bold scale-105'
                   : 'text-on-surface-variant hover:text-on-surface'
-              }`}
+                }`}
             >
               {item.label}
             </button>
@@ -588,6 +588,10 @@ function App() {
         activeSection={activeSection}
         scrollToSection={scrollToSection}
       />
+
+      {/* ── 3D Cursor Tracking Explorer Character ── */}
+      <Character3D />
+
 
       {/* ── Mobile menu overlay ── */}
       {mobileMenuOpen && (
