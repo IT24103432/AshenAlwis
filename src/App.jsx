@@ -2,7 +2,9 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { supabase, isSupabaseConfigured } from './supabaseClient';
 import { defaultPortfolioData } from './portfolioData';
 import { ToolkitSection } from './components/ToolkitSection';
-import { InteractiveCharacterVideo } from './components/InteractiveCharacterVideo';
+import { PortfolioSection } from './components/PortfolioSection';
+import { SkillsSection } from './components/SkillsSection';
+import { Reveal } from './components/Reveal';
 
 
 
@@ -341,9 +343,8 @@ function DraggableMobileMenu({ menuItems, activeSection, scrollToSection, onClos
           transition: isDragging ? 'none' : 'transform 0.35s cubic-bezier(0.25, 1, 0.5, 1), opacity 0.35s ease',
           opacity: isDragging ? Math.max(0.3, 1 - dragY / 300) : 1,
         }}
-        className={`w-full max-w-md bg-surface-container/95 border border-white/10 rounded-3xl p-6 shadow-2xl flex flex-col items-center relative ${
-          isDragging ? 'cursor-grabbing' : 'cursor-grab'
-        }`}
+        className={`w-full max-w-md bg-surface-container/95 border border-white/10 rounded-3xl p-6 shadow-2xl flex flex-col items-center relative ${isDragging ? 'cursor-grabbing' : 'cursor-grab'
+          }`}
       >
         {/* Top Handle indicator */}
         <div className="w-full flex flex-col items-center pb-4 cursor-grab">
@@ -358,11 +359,10 @@ function DraggableMobileMenu({ menuItems, activeSection, scrollToSection, onClos
             <button
               key={item.id}
               onClick={() => scrollToSection(item.id)}
-              className={`font-label-caps tracking-widest text-lg py-1 transition-all ${
-                activeSection === item.id
-                  ? 'text-primary neon-text-glow font-bold scale-105'
-                  : 'text-on-surface-variant hover:text-on-surface'
-              }`}
+              className={`font-label-caps tracking-widest text-lg py-1 transition-all ${activeSection === item.id
+                ? 'text-primary neon-text-glow font-bold scale-105'
+                : 'text-on-surface-variant hover:text-on-surface'
+                }`}
             >
               {item.label}
             </button>
@@ -377,8 +377,8 @@ function DraggableMobileMenu({ menuItems, activeSection, scrollToSection, onClos
    Main App
 ───────────────────────────────────────────── */
 function App() {
-  const [data, setData] = useState(defaultPortfolioData);
-  const [loadingData, setLoadingData] = useState(true);
+  const [data] = useState(defaultPortfolioData);
+  const [loadingData] = useState(false);
   const [theme, setTheme] = useState('dark');
   const [activeSection, setActiveSection] = useState('hero');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -387,6 +387,9 @@ function App() {
   const [loading, setLoading] = useState(false);
   const [honeypot, setHoneypot] = useState('');        // spam trap — bots fill this, humans never see it
   const [showBackToTop, setShowBackToTop] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
+  const [roleIndex, setRoleIndex] = useState(0);
+  const [copiedEmail, setCopiedEmail] = useState(false);
   const lastSubmitRef = useRef(0);                      // throttle: track last submit timestamp
 
   /* ── Reveal refs for each section ── */
@@ -405,54 +408,7 @@ function App() {
     contact: useRef(null),
   };
 
-  /* ── Supabase data fetch ── */
-  useEffect(() => {
-    async function fetchPortfolio() {
-      if (!isSupabaseConfigured) {
-        setLoadingData(false);
-        return;
-      }
-      try {
-        const { data: profileData, error: profileErr } = await supabase
-          .from('profile').select('*').single();
-        const { data: skillsData } = await supabase
-          .from('skills').select('*').order('value', { ascending: false });
-        const { data: tagsData } = await supabase.from('skill_tags').select('name');
-        const { data: eduData } = await supabase
-          .from('education').select('*').order('period', { ascending: false });
-        const { data: certsData } = await supabase
-          .from('certifications').select('*').order('period', { ascending: false });
-        const { data: projData } = await supabase.from('projects').select('*');
-        const { data: toolkitData } = await supabase
-          .from('toolkit').select('*').order('value', { ascending: false });
-        const { data: devPhilData } = await supabase
-          .from('development_philosophy').select('*');
-
-        if (!profileErr && profileData) {
-          setData({
-            profile: {
-              ...profileData,
-              linkedinUrl: profileData.linkedinUrl && profileData.linkedinUrl !== '#' ? profileData.linkedinUrl : defaultPortfolioData.profile.linkedinUrl,
-              githubUrl: profileData.githubUrl && profileData.githubUrl !== '#' ? profileData.githubUrl : defaultPortfolioData.profile.githubUrl,
-              dribbbleUrl: profileData.dribbbleUrl && profileData.dribbbleUrl !== '#' ? profileData.dribbbleUrl : defaultPortfolioData.profile.dribbbleUrl,
-            },
-            skills: skillsData || defaultPortfolioData.skills,
-            skillTags: tagsData?.map(t => t.name) || defaultPortfolioData.skillTags,
-            education: eduData || defaultPortfolioData.education,
-            certifications: certsData || defaultPortfolioData.certifications,
-            projects: projData || defaultPortfolioData.projects,
-            toolkit: toolkitData && toolkitData.length > 0 ? toolkitData : defaultPortfolioData.toolkit,
-            developmentPhilosophy: devPhilData && devPhilData.length > 0 ? devPhilData : defaultPortfolioData.developmentPhilosophy,
-          });
-        }
-      } catch (err) {
-        console.error('Supabase fetch error:', err);
-      } finally {
-        setLoadingData(false);
-      }
-    }
-    fetchPortfolio();
-  }, []);
+  /* ── Portfolio data is loaded from portfolioData.js (Supabase is used for contact_messages) ── */
 
 
   /* ── Theme Toggle ── */
@@ -486,12 +442,35 @@ function App() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  /* ── Back-to-top visibility ── */
+  /* ── Back-to-top & scroll progress ── */
   useEffect(() => {
-    const onScroll = () => setShowBackToTop(window.scrollY > 400);
+    const onScroll = () => {
+      const y = window.scrollY;
+      setShowBackToTop(y > 400);
+      const docH = document.documentElement.scrollHeight - window.innerHeight;
+      setScrollProgress(docH > 0 ? Math.min(100, (y / docH) * 100) : 0);
+    };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  /* ── Cycle hero role badge ── */
+  useEffect(() => {
+    const roles = data.profile.roles || defaultPortfolioData.profile.roles || [];
+    if (roles.length <= 1) return;
+    const timer = setInterval(() => {
+      setRoleIndex((prev) => (prev + 1) % roles.length);
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [data.profile.roles]);
+
+  const handleCopyEmail = () => {
+    const email = data.profile.email || defaultPortfolioData.profile.email;
+    if (!email) return;
+    navigator.clipboard?.writeText(email);
+    setCopiedEmail(true);
+    setTimeout(() => setCopiedEmail(false), 2000);
+  };
 
   const scrollToSection = (id) => {
     setMobileMenuOpen(false);
@@ -577,7 +556,14 @@ function App() {
   return (
     <div className="bg-background min-h-screen relative font-sans text-on-surface antialiased custom-scrollbar">
 
-      {/* ── Ambient background glows ── */}
+      {/* ── Top Scroll Progress Bar ── */}
+      <div
+        className="fixed top-0 left-0 h-[2px] bg-gradient-to-r from-primary via-secondary to-primary z-[60] transition-[width] duration-150"
+        style={{ width: `${scrollProgress}%` }}
+      />
+
+      {/* ── Subtle Dot Grid + Ambient background glows ── */}
+      <div className="fixed inset-0 bg-tech-grid opacity-40 pointer-events-none -z-20" />
       <div className="fixed top-[-10%] left-[-10%] w-[600px] h-[600px] bg-primary/10 atmospheric-glow rounded-full pointer-events-none -z-10" />
       <div className="fixed bottom-[-10%] right-[-10%] w-[800px] h-[800px] bg-secondary/5 atmospheric-glow rounded-full pointer-events-none -z-10" />
 
@@ -590,10 +576,6 @@ function App() {
         activeSection={activeSection}
         scrollToSection={scrollToSection}
       />
-
-      {/* ── 3D Cursor-Tracking Video Explorer Character ── */}
-      <InteractiveCharacterVideo />
-
 
       {/* ── Mobile menu overlay ── */}
       {mobileMenuOpen && (
@@ -628,9 +610,6 @@ function App() {
                 {theme === 'dark' ? 'light_mode' : 'dark_mode'}
               </span>
             </button>
-            <span className="hidden sm:block font-label-caps text-[10px] text-on-surface-variant uppercase tracking-widest px-4 py-2 border border-white/10 rounded-full">
-              {data.profile.status}
-            </span>
             <button
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open navigation menu"
@@ -642,8 +621,8 @@ function App() {
         </header>
 
         {/* ══ HERO ══ */}
-        <section id="hero" ref={sectionRefs.hero} className="min-h-[90vh] flex flex-col items-center justify-center text-center relative section-anchor fade-in-up">
-          <div className="relative w-48 h-48 md:w-64 md:h-64 mb-10">
+        <section id="hero" ref={sectionRefs.hero} className="min-h-[90vh] flex flex-col items-center justify-center text-center relative section-anchor fade-in-up py-12">
+          <div className="relative w-44 h-44 md:w-56 md:h-56 mb-8">
             <div className="absolute inset-0 rounded-full bg-primary/25 atmospheric-glow blur-3xl scale-125" />
             <div className="relative w-full h-full rounded-full border-2 border-primary/40 overflow-hidden glass-card p-1">
               <img
@@ -657,77 +636,79 @@ function App() {
             </div>
           </div>
 
+          {/* Animated Role Pill */}
+          <div className="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/5 border border-white/10 mb-5">
+            <span className="w-2 h-2 rounded-full bg-primary animate-ping" />
+            <span className="font-label-caps text-[11px] text-primary tracking-[0.2em] uppercase">
+              {(data.profile.roles || defaultPortfolioData.profile.roles)[roleIndex]}
+            </span>
+          </div>
+
           <h2 className="font-headline-lg text-4xl md:text-6xl font-extrabold text-on-surface mb-6 leading-tight">
             Hi, I'm <span className="text-primary neon-text-glow">{data.profile.name}</span>. <br className="hidden md:block" />
             {data.profile.tagline}
           </h2>
-          <p className="font-body-lg text-lg text-on-surface-variant max-w-2xl mb-12">
+          <p className="font-body-lg text-base md:text-lg text-on-surface-variant max-w-2xl mb-10 leading-relaxed">
             {data.profile.description}
           </p>
-          <div className="flex flex-wrap justify-center gap-6">
+          <div className="flex flex-wrap justify-center gap-4 mb-10">
             <button
               onClick={() => scrollToSection('portfolio')}
-              className="bg-primary text-on-primary font-label-caps text-xs px-10 py-4 rounded-full neon-glow hover:scale-105 hover:shadow-[0_0_25px_rgba(0,210,255,0.6)] transition-all font-bold cursor-pointer"
+              className="bg-primary text-on-primary font-label-caps text-xs px-9 py-4 rounded-full neon-glow hover:scale-105 hover:shadow-[0_0_25px_rgba(0,210,255,0.6)] transition-all font-bold cursor-pointer"
             >
-              VIEW PORTFOLIO
+              VIEW PROJECTS
             </button>
             <button
               onClick={() => scrollToSection('contact')}
-              className="border border-white/20 text-on-surface font-label-caps text-xs px-10 py-4 rounded-full hover:bg-white/5 hover:border-primary/50 transition-colors cursor-pointer"
+              className="border border-white/20 text-on-surface font-label-caps text-xs px-9 py-4 rounded-full hover:bg-white/5 hover:border-primary/50 transition-colors cursor-pointer"
             >
               GET IN TOUCH
             </button>
+            {data.profile.githubUrl && data.profile.githubUrl !== '#' && (
+              <a
+                href={data.profile.githubUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="border border-white/15 bg-white/5 text-on-surface-variant hover:text-primary hover:border-primary/40 font-label-caps text-xs px-6 py-4 rounded-full transition-colors inline-flex items-center gap-2"
+              >
+                <span>GITHUB</span>
+                <span className="material-symbols-outlined text-sm">arrow_outward</span>
+              </a>
+            )}
+          </div>
+
+          {/* Quick CV Highlights Strip */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-3xl w-full">
+            {[
+              { label: 'University', value: 'SLIIT · 3rd Year' },
+              { label: 'Current GPA', value: '3.28 / 4.00' },
+              { label: 'Cloud Certs', value: 'AWS & Google Cloud' },
+              { label: 'Location', value: data.profile.location || 'Malabe, LK' },
+            ].map((stat, idx) => (
+              <Reveal key={stat.label} delay={idx * 80} direction="up">
+                <div
+                  className="glass-card px-4 py-3 rounded-2xl border border-white/10 text-left hover:border-primary/30 transition-colors"
+                >
+                  <div className="font-label-caps text-[9px] text-on-surface-variant uppercase tracking-widest mb-0.5">
+                    {stat.label}
+                  </div>
+                  <div className="text-xs sm:text-sm font-bold text-on-surface truncate">
+                    {stat.value}
+                  </div>
+                </div>
+              </Reveal>
+            ))}
           </div>
         </section>
 
         {/* ══ SKILLS ══ */}
-        {/* eslint-disable-next-line react-hooks/refs */}
-        <section id="skills" ref={sectionRefs.skills} className="py-section-margin section-anchor">
-          <div
-            ref={skillsRevealRef}
-            className={`transition-all duration-700 ${skillsRevealed ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}
-          >
-            <div className="text-center mb-16">
-              <span className="font-label-caps text-xs text-primary mb-3 block tracking-[0.4em]">TECHNICAL EXPERTISE</span>
-              <h3 className="font-headline-md text-3xl font-bold text-on-surface">My Skills</h3>
-            </div>
-
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-16 gap-y-10 max-w-5xl mx-auto">
-              {(data.skills || []).map((skill, i) => (
-
-                <div key={skill.name ?? i} className="space-y-3">
-                  <div className="flex justify-between items-center text-sm font-label-caps">
-                    <span className="text-on-surface">{skill.name}</span>
-                    <span className="text-primary">{skill.value}%</span>
-                  </div>
-                  <div className="h-2 bg-surface-container-high rounded-full overflow-hidden p-0.5">
-                    <div
-                      className="h-full bg-primary rounded-full shadow-[0_0_10px_rgba(0,210,255,0.8)] transition-all duration-1000"
-                      style={{
-                        width: skillsRevealed ? `${skill.value}%` : '0%',
-                        transitionDelay: `${i * 120}ms`,
-                      }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            {/* Skill tag chips */}
-            <div className="flex flex-wrap gap-4 mt-16 justify-center">
-              {(data.skillTags || []).map((tag, i) => (
-
-                <TiltCard
-                  key={tag}
-                  className="px-5 py-2.5 glass-card rounded-xl text-on-surface-variant text-xs font-label-caps border border-white/10 select-none cursor-default"
-                  style={{ transitionDelay: `${i * 60}ms` }}
-                >
-                  {tag}
-                </TiltCard>
-              ))}
-            </div>
-          </div>
-        </section>
+        <SkillsSection
+          skillCategories={data.skillCategories || defaultPortfolioData.skillCategories}
+          isRevealed={skillsRevealed}
+          // eslint-disable-next-line react-hooks/refs
+          sectionRef={sectionRefs.skills}
+          revealRef={skillsRevealRef}
+        />
 
         {/* ══ EDUCATION ══ */}
         {/* eslint-disable-next-line react-hooks/refs */}
@@ -741,94 +722,103 @@ function App() {
               <h3 className="font-headline-md text-3xl font-bold text-on-surface">Education &amp; Certs</h3>
             </div>
 
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 max-w-5xl mx-auto">
-              {/* Education column */}
-              <div className="space-y-6">
-                <div className="flex items-center gap-3 mb-2 px-2">
+            <div className="max-w-5xl mx-auto space-y-10">
+              {/* Education — Full-width balanced card */}
+              <div>
+                <div className="flex items-center gap-3 mb-4 px-1">
                   <span className="material-symbols-outlined text-primary">menu_book</span>
                   <h4 className="font-label-caps text-sm text-on-surface-variant uppercase tracking-widest">Education</h4>
                 </div>
-                {(data.education || []).map((edu, i) => (
+                <div className="space-y-4">
+                  {(data.education || []).map((edu, i) => (
+                    <Reveal key={i} delay={60} direction="up">
+                      <div
+                        className="glass-card p-6 sm:p-8 rounded-2xl border border-white/10 hover:border-primary/35 transition-all duration-300"
+                      >
+                      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+                        <div className="lg:col-span-7 space-y-2">
+                          <div className="flex flex-wrap items-center gap-3">
+                            <h5 className="text-primary font-bold text-lg sm:text-xl">{edu.degree}</h5>
+                            <span className="text-[10px] font-label-caps text-primary px-2.5 py-1 bg-primary/10 border border-primary/25 rounded-full whitespace-nowrap">
+                              {edu.period}
+                            </span>
+                          </div>
+                          <p className="text-sm text-on-surface opacity-90">{edu.institution}</p>
+                          {edu.details && (
+                            <p className="text-xs font-label-caps text-on-surface-variant pt-1">{edu.details}</p>
+                          )}
+                        </div>
 
-                  <TiltCard key={i} className="glass-card p-6 rounded-xl border-white/10 group">
-                    <div className="flex justify-between items-start mb-2 gap-4">
-                      <h5 className="text-primary font-bold text-base">{edu.degree}</h5>
-                      <span className="text-[10px] font-label-caps text-on-surface-variant px-2 py-1 bg-white/5 border border-white/5 rounded whitespace-nowrap">
-                        {edu.period}
-                      </span>
+                        {Array.isArray(edu.coursework) && edu.coursework.length > 0 && (
+                          <div className="lg:col-span-5 lg:border-l lg:border-white/10 lg:pl-6">
+                            <span className="block font-label-caps text-[10px] text-on-surface-variant uppercase tracking-widest mb-2.5">
+                              Key Coursework
+                            </span>
+                            <div className="flex flex-wrap gap-2">
+                              {edu.coursework.map((course) => (
+                                <span
+                                  key={course}
+                                  className="text-[11px] font-label-caps px-3 py-1 rounded-full bg-white/5 border border-white/10 text-on-surface-variant"
+                                >
+                                  {course}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                    <p className="text-sm text-on-surface opacity-80">{edu.institution}</p>
-                  </TiltCard>
-                ))}
+                    </Reveal>
+                  ))}
+                </div>
               </div>
 
-              {/* Certifications column */}
-              <div className="space-y-6">
-                <div className="flex items-center gap-3 mb-2 px-2">
+              {/* Certifications — Equal-height 3-column grid */}
+              <div>
+                <div className="flex items-center gap-3 mb-4 px-1">
                   <span className="material-symbols-outlined text-primary">verified_user</span>
                   <h4 className="font-label-caps text-sm text-on-surface-variant uppercase tracking-widest">Certifications</h4>
                 </div>
-                {(data.certifications || []).map((cert, i) => (
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
+                  {(data.certifications || []).map((cert, i) => (
+                    <Reveal key={i} delay={i * 100} direction="up" className="h-full">
+                      <div
+                        className="glass-card p-6 rounded-2xl border border-white/10 h-full flex flex-col justify-between gap-5 hover:-translate-y-1 hover:border-primary/40 hover:shadow-[0_14px_30px_rgba(0,210,255,0.1)] transition-all duration-300"
+                      >
+                      <div className="space-y-3">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="w-8 h-8 rounded-lg bg-primary/15 border border-primary/25 flex items-center justify-center text-primary">
+                            <span className="material-symbols-outlined text-base">workspace_premium</span>
+                          </span>
+                          <span className="text-[10px] font-label-caps text-on-surface-variant px-2.5 py-1 bg-white/5 border border-white/10 rounded-full whitespace-nowrap">
+                            {cert.period}
+                          </span>
+                        </div>
+                        <h5 className="text-primary font-bold text-sm sm:text-base leading-snug">
+                          {cert.name}
+                        </h5>
+                      </div>
 
-                  <TiltCard key={i} className="glass-card p-6 rounded-xl border-white/10">
-                    <div className="flex justify-between items-start mb-2 gap-4">
-                      <h5 className="text-primary font-bold text-base">{cert.name}</h5>
-                      <span className="text-[10px] font-label-caps text-on-surface-variant px-2 py-1 bg-white/5 border border-white/5 rounded whitespace-nowrap">
-                        {cert.period}
-                      </span>
-                    </div>
-                    <p className="text-sm text-on-surface opacity-80">{cert.issuer}</p>
-                  </TiltCard>
-                ))}
+                      <p className="text-xs font-label-caps text-on-surface-variant border-t border-white/10 pt-3">
+                        {cert.issuer}
+                      </p>
+                      </div>
+                    </Reveal>
+                  ))}
+                </div>
               </div>
             </div>
           </div>{/* end edu reveal wrapper */}
         </section>
 
         {/* ══ PORTFOLIO ══ */}
-        {/* eslint-disable-next-line react-hooks/refs */}
-        <section id="portfolio" ref={sectionRefs.portfolio} className="py-section-margin section-anchor">
-          <div
-            ref={portfolioRevealRef}
-            className={`transition-all duration-700 ${portfolioRevealed ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}
-          >
-            <div className="text-center mb-16">
-              <span className="font-label-caps text-xs text-primary mb-3 block tracking-[0.4em]">LATEST WORKS</span>
-              <h3 className="font-headline-md text-3xl font-bold text-on-surface">Portfolio</h3>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-12 gap-6 max-w-6xl mx-auto">
-              {(data.projects || []).map((project, i) => {
-
-                const colSpan = i === 0 ? 'sm:col-span-2 md:col-span-8' : 'md:col-span-4';
-                return (
-                  <TiltCard
-                    key={project.title ?? i}
-                    className={`${colSpan} group relative aspect-[16/9] glass-card rounded-2xl border border-white/10 overflow-hidden cursor-pointer`}
-                  >
-                    <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent z-10 opacity-90" />
-                    <img
-                      src={project.imageUrl}
-                      alt={`${project.title} — ${project.category} project`}
-                      className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
-                    />
-                    <div className="absolute bottom-0 left-0 w-full p-8 z-20">
-                      <span className="bg-primary/20 text-primary font-label-caps text-[9px] px-3 py-1 rounded-full mb-3 inline-block border border-primary/30 uppercase tracking-widest">
-                        {project.category}
-                      </span>
-                      <h4 className="font-headline-md text-2xl text-on-surface group-hover:text-primary transition-colors mb-2">
-                        {project.title}
-                      </h4>
-                      <p className="font-body-md text-sm text-on-surface-variant max-w-lg">
-                        {project.description}
-                      </p>
-                    </div>
-                  </TiltCard>
-                );
-              })}
-            </div>
-          </div>{/* end portfolio reveal wrapper */}
-        </section>
+        <PortfolioSection
+          projects={data.projects || defaultPortfolioData.projects}
+          isRevealed={portfolioRevealed}
+          // eslint-disable-next-line react-hooks/refs
+          sectionRef={sectionRefs.portfolio}
+          revealRef={portfolioRevealRef}
+        />
 
         {/* ══ TOOLKIT ══ */}
         <ToolkitSection
@@ -848,12 +838,38 @@ function App() {
             ref={contactRevealRef}
             className={`transition-all duration-700 ${contactRevealed ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-8'}`}
           >
-            <div className="text-center mb-16">
+            <div className="text-center mb-12">
               <span className="font-label-caps text-xs text-primary mb-3 block tracking-[0.4em]">LET'S CONNECT</span>
               <h3 className="font-headline-md text-3xl font-bold text-on-surface">Get In Touch</h3>
             </div>
 
-            <div className="glass-card max-w-2xl mx-auto p-10 rounded-3xl border-white/10">
+            {/* Direct Contact Quick-Bar */}
+            <div className="max-w-2xl mx-auto mb-6 flex flex-wrap items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={handleCopyEmail}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-card border border-white/10 hover:border-primary/40 text-xs font-label-caps text-on-surface-variant hover:text-primary transition-colors cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-sm text-primary">
+                  {copiedEmail ? 'check' : 'content_copy'}
+                </span>
+                <span>{copiedEmail ? 'Copied email!' : (data.profile.email || defaultPortfolioData.profile.email)}</span>
+              </button>
+              <a
+                href={`tel:${(data.profile.phone || defaultPortfolioData.profile.phone).replace(/\s+/g, '')}`}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-card border border-white/10 hover:border-primary/40 text-xs font-label-caps text-on-surface-variant hover:text-primary transition-colors"
+              >
+                <span className="material-symbols-outlined text-sm text-primary">call</span>
+                <span>{data.profile.phone || defaultPortfolioData.profile.phone}</span>
+              </a>
+              <span className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-card border border-white/10 text-xs font-label-caps text-on-surface-variant">
+                <span className="material-symbols-outlined text-sm text-primary">location_on</span>
+                <span>{data.profile.location || defaultPortfolioData.profile.location}</span>
+              </span>
+            </div>
+
+            <Reveal delay={80} direction="scale">
+              <div className="glass-card max-w-2xl mx-auto p-10 rounded-3xl border-white/10">
               <form onSubmit={handleFormSubmit} className="space-y-6">
                 {/* Honeypot field — invisible to humans, bots auto-fill it */}
                 <div className="absolute opacity-0 -z-10 h-0 w-0 overflow-hidden" aria-hidden="true">
@@ -918,7 +934,8 @@ function App() {
                   <span className="material-symbols-outlined text-sm">send</span>
                 </button>
               </form>
-            </div>
+              </div>
+            </Reveal>
           </div>{/* end contact reveal wrapper */}
         </section>
 

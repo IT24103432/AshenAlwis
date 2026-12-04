@@ -136,3 +136,19 @@ body {
     transform: translateY(0);
   }
 }
+
+.bg-tech-grid {
+  background-image: radial-gradient(rgba(0, 210, 255, 0.12) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.light .bg-tech-grid {
+  background-image: radial-gradient(rgba(0, 140, 180, 0.14) 1px, transparent 1px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

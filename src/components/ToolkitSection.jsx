@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import { techIcons } from './TechIcons';
+import { Reveal } from './Reveal';
 
 export function ToolkitSection({ toolkit = [], developmentPhilosophy = [], isRevealed, sectionRef, revealRef }) {
 
@@ -48,19 +49,17 @@ export function ToolkitSection({ toolkit = [], developmentPhilosophy = [], isRev
               <button
                 key={cat}
                 onClick={() => setActiveCategory(cat)}
-                className={`flex items-center gap-2.5 px-5 py-2.5 rounded-full text-xs font-label-caps tracking-wide transition-all duration-300 cursor-pointer ${
-                  isActive
-                    ? 'bg-primary text-on-primary font-bold shadow-[0_0_20px_rgba(0,210,255,0.5)] scale-105'
-                    : 'bg-white/5 border border-white/10 text-on-surface-variant hover:bg-white/10 hover:text-on-surface'
-                }`}
+                className={`flex items-center gap-2.5 px-5 py-2.5 rounded-full text-xs font-label-caps tracking-wide transition-all duration-300 cursor-pointer ${isActive
+                  ? 'bg-primary text-on-primary font-bold shadow-[0_0_20px_rgba(0,210,255,0.5)] scale-105'
+                  : 'bg-white/5 border border-white/10 text-on-surface-variant hover:bg-white/10 hover:text-on-surface'
+                  }`}
               >
                 <span>{cat}</span>
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                    isActive
-                      ? 'bg-black/20 text-on-primary'
-                      : 'bg-white/10 text-on-surface-variant'
-                  }`}
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${isActive
+                    ? 'bg-black/20 text-on-primary'
+                    : 'bg-white/10 text-on-surface-variant'
+                    }`}
                 >
                   {count}
                 </span>
@@ -129,29 +128,33 @@ export function ToolkitSection({ toolkit = [], developmentPhilosophy = [], isRev
         </div>
 
         {/* ── My Development Philosophy Card ── */}
-        <div className="glass-card max-w-4xl mx-auto p-8 sm:p-12 rounded-3xl border-white/10 relative overflow-hidden shadow-2xl">
-          <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
+        <Reveal delay={80} direction="scale">
+          <div className="glass-card max-w-4xl mx-auto p-8 sm:p-12 rounded-3xl border-white/10 relative overflow-hidden shadow-2xl">
+            <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full blur-3xl pointer-events-none" />
 
-          <h4 className="font-headline-md text-2xl font-bold text-center text-on-surface mb-10">
-            My Development Philosophy
-          </h4>
+            <h4 className="font-headline-md text-2xl font-bold text-center text-on-surface mb-10">
+              My Development Philosophy
+            </h4>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
-            {developmentPhilosophy.map(item => (
-              <div key={item.title} className="flex flex-col items-center space-y-3 group">
-                <div className="w-14 h-14 rounded-full bg-primary/15 border border-primary/30 flex items-center justify-center text-primary group-hover:scale-110 group-hover:bg-primary group-hover:text-on-primary transition-all duration-300 shadow-[0_0_15px_rgba(0,210,255,0.2)]">
-                  <span className="material-symbols-outlined text-2xl font-bold">{item.icon}</span>
-                </div>
-                <h5 className="font-bold text-base text-on-surface group-hover:text-primary transition-colors">
-                  {item.title}
-                </h5>
-                <p className="text-xs text-on-surface-variant leading-relaxed">
-                  {item.description}
-                </p>
-              </div>
-            ))}
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-8 text-center">
+              {developmentPhilosophy.map((item, idx) => (
+                <Reveal key={item.title} delay={idx * 110} direction="up">
+                  <div className="flex flex-col items-center space-y-3 group">
+                    <div className="w-14 h-14 rounded-full bg-primary/15 border border-primary/30 flex items-center justify-center text-primary group-hover:scale-110 group-hover:bg-primary group-hover:text-on-primary transition-all duration-300 shadow-[0_0_15px_rgba(0,210,255,0.2)]">
+                      <span className="material-symbols-outlined text-2xl font-bold">{item.icon}</span>
+                    </div>
+                    <h5 className="font-bold text-base text-on-surface group-hover:text-primary transition-colors">
+                      {item.title}
+                    </h5>
+                    <p className="text-xs text-on-surface-variant leading-relaxed">
+                      {item.description}
+                    </p>
+                  </div>
+                </Reveal>
+              ))}
+            </div>
           </div>
-        </div>
+        </Reveal>
       </div>
     </section>
   );

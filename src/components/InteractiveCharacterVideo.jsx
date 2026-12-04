@@ -254,9 +254,8 @@ export function InteractiveCharacterVideo() {
 
       {/* Dynamic Interactive Speech Bubble */}
       <div
-        className={`absolute -top-14 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-xl bg-surface-container/95 border border-primary/40 text-primary font-label-caps text-[11px] whitespace-nowrap shadow-[0_0_20px_rgba(0,210,255,0.2)] transition-all duration-300 pointer-events-none flex items-center gap-1.5 backdrop-blur-md ${
-          showSpeech ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-2 scale-90'
-        }`}
+        className={`absolute -top-14 left-1/2 -translate-x-1/2 px-3.5 py-1.5 rounded-xl bg-surface-container/95 border border-primary/40 text-primary font-label-caps text-[11px] whitespace-nowrap shadow-[0_0_20px_rgba(0,210,255,0.2)] transition-all duration-300 pointer-events-none flex items-center gap-1.5 backdrop-blur-md ${showSpeech ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-2 scale-90'
+          }`}
       >
         <span>{speechText}</span>
         <div className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-3 h-3 bg-surface-container/95 border-r border-b border-primary/40 rotate-45" />
@@ -273,9 +272,8 @@ export function InteractiveCharacterVideo() {
         {/* Real-time GPU Accelerated Liquid Canvas */}
         <canvas
           ref={canvasRef}
-          className={`w-40 sm:w-48 md:w-56 lg:w-64 max-h-[330px] h-auto object-contain drop-shadow-[0_10px_22px_rgba(0,210,255,0.22)] transition-all duration-300 ${
-            isHovered ? 'scale-102 drop-shadow-[0_14px_30px_rgba(0,210,255,0.4)]' : 'scale-100'
-          }`}
+          className={`w-40 sm:w-48 md:w-56 lg:w-64 max-h-[330px] h-auto object-contain drop-shadow-[0_10px_22px_rgba(0,210,255,0.22)] transition-all duration-300 ${isHovered ? 'scale-102 drop-shadow-[0_14px_30px_rgba(0,210,255,0.4)]' : 'scale-100'
+            }`}
         />
       </div>
     </div>
