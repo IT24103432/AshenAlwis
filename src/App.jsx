@@ -651,7 +651,7 @@ function App() {
           <p className="font-body-lg text-base md:text-lg text-on-surface-variant max-w-2xl mb-10 leading-relaxed">
             {data.profile.description}
           </p>
-          <div className="flex flex-wrap justify-center gap-4 mb-10">
+          <div className="flex flex-wrap justify-center gap-4">
             <button
               onClick={() => scrollToSection('portfolio')}
               className="bg-primary text-on-primary font-label-caps text-xs px-9 py-4 rounded-full neon-glow hover:scale-105 hover:shadow-[0_0_25px_rgba(0,210,255,0.6)] transition-all font-bold cursor-pointer"
@@ -675,29 +675,6 @@ function App() {
                 <span className="material-symbols-outlined text-sm">arrow_outward</span>
               </a>
             )}
-          </div>
-
-          {/* Quick CV Highlights Strip */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 max-w-3xl w-full">
-            {[
-              { label: 'University', value: 'SLIIT · 3rd Year' },
-              { label: 'Current GPA', value: '3.28 / 4.00' },
-              { label: 'Cloud Certs', value: 'AWS & Google Cloud' },
-              { label: 'Location', value: data.profile.location || 'Malabe, LK' },
-            ].map((stat, idx) => (
-              <Reveal key={stat.label} delay={idx * 80} direction="up">
-                <div
-                  className="glass-card px-4 py-3 rounded-2xl border border-white/10 text-left hover:border-primary/30 transition-colors"
-                >
-                  <div className="font-label-caps text-[9px] text-on-surface-variant uppercase tracking-widest mb-0.5">
-                    {stat.label}
-                  </div>
-                  <div className="text-xs sm:text-sm font-bold text-on-surface truncate">
-                    {stat.value}
-                  </div>
-                </div>
-              </Reveal>
-            ))}
           </div>
         </section>
 
