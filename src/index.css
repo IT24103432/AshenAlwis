@@ -37,13 +37,13 @@
   --color-on-surface: var(--app-on-surface);
   --color-on-surface-variant: var(--app-on-surface-variant);
   --color-outline: var(--app-outline);
-  
+
   --font-label-caps: "JetBrains Mono", monospace;
   --font-headline-lg: "Inter", sans-serif;
   --font-headline-md: "Inter", sans-serif;
   --font-body-md: "Inter", sans-serif;
   --font-body-lg: "Inter", sans-serif;
-  
+
   --spacing-container-padding: 24px;
   --spacing-stack-gap: 16px;
   --spacing-section-margin: 80px;
@@ -89,21 +89,33 @@ body {
   width: 6px;
   height: 6px;
 }
+
 .custom-scrollbar::-webkit-scrollbar-track {
   background: transparent;
 }
+
 .custom-scrollbar::-webkit-scrollbar-thumb {
   background: rgba(0, 210, 255, 0.2);
   border-radius: 10px;
 }
+
 .custom-scrollbar::-webkit-scrollbar-thumb:hover {
   background: rgba(0, 210, 255, 0.4);
 }
 
 /* Atmospheric Glow Background Blobs */
 @keyframes pulse-glow {
-  0%, 100% { opacity: 0.25; transform: scale(1); }
-  50% { opacity: 0.5; transform: scale(1.1); }
+
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: scale(1);
+  }
+
+  50% {
+    opacity: 0.5;
+    transform: scale(1.1);
+  }
 }
 
 .atmospheric-glow {
@@ -131,6 +143,7 @@ body {
     opacity: 0;
     transform: translateY(20px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -146,8 +159,38 @@ body {
   background-image: radial-gradient(rgba(0, 140, 180, 0.14) 1px, transparent 1px);
 }
 
+@keyframes skillFloat {
+  0%, 100% {
+    transform: translate3d(0px, 0px, 0);
+  }
+  25% {
+    transform: translate3d(2.5px, -3.5px, 0);
+  }
+  50% {
+    transform: translate3d(-2px, -4.5px, 0);
+  }
+  75% {
+    transform: translate3d(-2.5px, 2.5px, 0);
+  }
+}
+
+.skill-pill-float {
+  animation-name: skillFloat;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+.skill-pill-float:hover,
+.skill-pill-float:focus-visible {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
+
+  *,
+  *::before,
+  *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }

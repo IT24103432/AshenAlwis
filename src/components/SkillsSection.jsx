@@ -186,22 +186,34 @@ export function SkillsSection({
                   </p>
                 </div>
 
-                {/* Clickable Skill Pills */}
+                {/* Clickable Floating Skill Pills */}
                 <div className="space-y-3">
-                  <div className="flex flex-wrap gap-2">
-                    {cat.items.map((item) => {
+                  <div className="flex flex-wrap gap-2.5 py-1.5">
+                    {cat.items.map((item, itemIdx) => {
                       const isSelected =
                         selectedSkill?.name === item.name &&
                         selectedSkill?.categoryTitle === cat.title;
+                      const floatDuration = `${3.4 + ((itemIdx + idx) % 4) * 0.55}s`;
+                      const floatDelay = `-${((itemIdx * 0.75 + idx * 0.4) % 4).toFixed(2)}s`;
+                      const floatDir = (itemIdx + idx) % 2 === 0 ? 'normal' : 'reverse';
                       return (
                         <button
                           key={`${cat.id}-${item.name}`}
                           type="button"
                           onClick={() => handleSelectSkill(item, cat)}
+                          style={
+                            isSelected
+                              ? undefined
+                              : {
+                                  animationDuration: floatDuration,
+                                  animationDelay: floatDelay,
+                                  animationDirection: floatDir,
+                                }
+                          }
                           className={`px-3 py-1.5 rounded-xl text-xs font-label-caps transition-all cursor-pointer ${
                             isSelected
-                              ? 'bg-primary text-on-primary font-bold shadow-[0_0_14px_rgba(0,210,255,0.5)] scale-[1.03]'
-                              : 'bg-white/5 border border-white/10 text-on-surface-variant hover:border-primary/45 hover:text-primary hover:bg-primary/10'
+                              ? 'bg-primary text-on-primary font-bold shadow-[0_0_14px_rgba(0,210,255,0.5)] scale-[1.04]'
+                              : 'skill-pill-float bg-white/5 border border-white/10 text-on-surface-variant hover:border-primary/50 hover:text-primary hover:bg-primary/10 hover:scale-105'
                           }`}
                         >
                           {item.name}
