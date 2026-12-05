@@ -11,7 +11,7 @@ export const defaultPortfolioData = {
     ],
     tagline: "I engineer scalable systems & intuitive interfaces.",
     description:
-      "3rd-year BSc (Hons) Computer Science undergraduate at SLIIT (GPA 3.28). Focused on Software Engineering, Distributed Systems, Full-Stack Development, Cloud/DevOps, and Computer Graphics — currently seeking a Software Engineering internship.",
+      "A passionate Computer Science undergraduate specializing in UI/UX design and web development, with interest in AI/ML technologies. Focused on creating innovative, user-centered solutions through strong problem-solving, collaboration, and technical skills.",
     avatarUrl: "/profile.jpg",
     status: "Seeking SWE / CS Internship",
     location: "Malabe, Sri Lanka",
